@@ -1,0 +1,1803 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bàn Giao & Kiểm Kê Tài Sản Thanh Lý 2026 - HQKV4 (v11)</title>
+<script src="https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.9.15/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@undecaf/barcode-detector-polyfill@0.9.21/dist/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #0f172a;
+    --accent: #2563eb;
+    --success: #16a34a;
+    --success-bg: #f0fdf4;
+    --warn: #d97706;
+    --warn-bg: #fffbeb;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 92px;
+  }
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.22);
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  .title {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+  }
+  .mode-switch {
+    display: flex;
+    background: rgba(255,255,255,0.14);
+    border-radius: 8px;
+    padding: 2px;
+    flex-shrink: 0;
+  }
+  .mode-btn {
+    border: none;
+    background: transparent;
+    color: #cbd5e1;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 5px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .mode-btn.active {
+    background: #2563eb;
+    color: #fff;
+  }
+  .mode-btn.active.audit-active {
+    background: #d97706;
+    color: #fff;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 8px;
+  }
+  .stat-box {
+    background: rgba(255,255,255,0.09);
+    border-radius: 8px;
+    padding: 5px 4px;
+    text-align: center;
+    cursor: pointer;
+    border: 1.5px solid transparent;
+  }
+  .stat-box.active-stat {
+    border-color: #38bdf8;
+    background: rgba(56, 189, 248, 0.22);
+  }
+  .stat-num {
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .stat-lbl {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    margin-top: 2px;
+  }
+  .c-green { color: #4ade80; }
+  .c-amber { color: #fbbf24; }
+  .c-red { color: #f87171; }
+  .c-blue { color: #60a5fa; }
+
+  .search-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  .search-input {
+    width: 100%;
+    height: 42px;
+    border-radius: 10px;
+    border: none;
+    padding: 0 36px 0 12px;
+    font-size: 15px;
+    background: #fff;
+    color: #0f172a;
+    outline: none;
+  }
+  .clear-btn {
+    position: absolute;
+    right: 6px;
+    background: #e2e8f0;
+    border: none;
+    color: #334155;
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: bold;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .qr-btn {
+    height: 42px;
+    padding: 0 10px;
+    border-radius: 10px;
+    border: none;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .qr-cam-btn { background: #2563eb; color: #fff; }
+  .qr-img-btn { background: #334155; color: #fff; }
+
+  .qr-banner {
+    display: none;
+    margin-top: 7px;
+    background: rgba(37, 99, 235, 0.25);
+    border: 1px solid rgba(147, 197, 253, 0.5);
+    color: #e0f2fe;
+    padding: 5px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .qr-banner code { color: #fde047; font-weight: 700; }
+
+  .filters {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 8px 12px 4px;
+    scrollbar-width: none;
+  }
+  .filters::-webkit-scrollbar { display: none; }
+  .chip {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .chip.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .status-tabs {
+    display: flex;
+    gap: 5px;
+    padding: 4px 12px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .status-tabs::-webkit-scrollbar { display: none; }
+  .stab {
+    flex: 1;
+    min-width: max-content;
+    text-align: center;
+    padding: 6px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 8px;
+    background: #e2e8f0;
+    color: #475569;
+    border: none;
+    cursor: pointer;
+  }
+  .stab.active {
+    background: #0f172a;
+    color: #fff;
+  }
+  .list {
+    padding: 4px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px;
+    border: 1.5px solid #e2e8f0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  .card.st-handed {
+    background: var(--success-bg);
+    border-color: #86efac;
+  }
+  .card.st-staged {
+    background: var(--warn-bg);
+    border-color: #fcd34d;
+  }
+  .card.st-missing {
+    background: var(--danger-bg);
+    border-color: #fca5a5;
+  }
+  .card.highlight-match {
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35);
+    border-color: #2563eb;
+  }
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .tl-badge {
+    font-size: 17.5px;
+    font-weight: 800;
+    color: #0f172a;
+  }
+  .status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+  .sp-handed { background: #dcfce7; color: #166534; }
+  .sp-staged { background: #fef3c7; color: #92400e; }
+  .sp-missing { background: #fee2e2; color: #991b1b; }
+  .sp-pending { background: #f1f5f9; color: #475569; }
+
+  .team-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: #dbeafe;
+    color: #1e40af;
+  }
+  .team-TH { background: #dcfce7; color: #166534; }
+  .team-GS { background: #fef3c7; color: #92400e; }
+  .team-QLT { background: #f3e8ff; color: #6b21a8; }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 12.5px;
+    margin-bottom: 6px;
+  }
+  .meta-pill {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    padding: 2px 7px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    color: #0f172a;
+  }
+  .sn-pill {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+  }
+  .asset-name {
+    font-size: 14px;
+    line-height: 1.38;
+    color: #1e293b;
+    margin-bottom: 10px;
+  }
+  .card-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 6px;
+    align-items: center;
+  }
+  .card-actions.audit-layout {
+    grid-template-columns: 1.4fr 1fr auto;
+  }
+  .act-btn {
+    height: 38px;
+    border-radius: 8px;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    padding: 0 4px;
+  }
+  .act-btn.active-handed {
+    background: var(--success);
+    border-color: var(--success);
+    color: #fff;
+  }
+  .act-btn.active-staged {
+    background: var(--warn);
+    border-color: var(--warn);
+    color: #fff;
+  }
+  .act-btn.active-missing {
+    background: var(--danger);
+    border-color: var(--danger);
+    color: #fff;
+  }
+  .note-btn {
+    height: 38px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .note-text {
+    margin-top: 8px;
+    font-size: 12.5px;
+    color: #92400e;
+    background: #fffbeb;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px dashed #f59e0b;
+    cursor: pointer;
+  }
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid #cbd5e1;
+    padding: 8px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.25fr 1fr;
+    gap: 5px;
+    z-index: 50;
+  }
+  .b-btn {
+    height: 42px;
+    border-radius: 9px;
+    border: none;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .btn-copy { background: #e2e8f0; color: #0f172a; }
+  .btn-missing-rpt { background: #fee2e2; color: #991b1b; }
+  .btn-export { background: #15803d; color: #fff; }
+  .btn-sync { background: #0f172a; color: #fff; }
+  .empty {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  /* Custom Note & Sync Modals */
+  .custom-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    z-index: 120;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .custom-modal-card {
+    background: #fff;
+    width: 100%;
+    max-width: 430px;
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: 0 20px 25px -5px rgba(0,0,0,0.25);
+  }
+  .cm-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 4px;
+  }
+  .cm-sub {
+    font-size: 12.5px;
+    color: #64748b;
+    margin-bottom: 12px;
+    line-height: 1.4;
+  }
+  .cm-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-bottom: 10px;
+  }
+  .cm-preset-chip {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    color: #334155;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .cm-textarea {
+    width: 100%;
+    height: 84px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 9px;
+    padding: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    color: #0f172a;
+    outline: none;
+    resize: none;
+    margin-bottom: 12px;
+  }
+  .cm-textarea:focus {
+    border-color: #2563eb;
+  }
+  .cm-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .cm-btn {
+    flex: 1;
+    height: 40px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cm-btn.save {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+  .sync-box-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .sync-option {
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 11px 12px;
+    background: #f8fafc;
+    cursor: pointer;
+    text-align: left;
+  }
+  .sync-option:active {
+    background: #eff6ff;
+    border-color: #2563eb;
+  }
+  .sync-opt-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-bottom: 3px;
+  }
+  .sync-opt-desc {
+    font-size: 12px;
+    color: #475569;
+    line-height: 1.35;
+  }
+
+  /* QR Scanner Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: #020617;
+    z-index: 100;
+    display: none;
+    flex-direction: column;
+  }
+  .modal-header {
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 700;
+    font-size: 15px;
+    border-bottom: 1px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
+  }
+  .engine-pill {
+    font-size: 11px;
+    background: #16a34a;
+    color: #fff;
+    padding: 2px 7px;
+    border-radius: 999px;
+    margin-left: 6px;
+    font-weight: 700;
+  }
+  .modal-close {
+    background: rgba(255,255,255,0.16);
+    border: none;
+    color: #fff;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .video-stage {
+    position: relative;
+    flex: 1;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #nativeVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: translateZ(0);
+    will-change: transform;
+    transition: transform 0.16s ease-out;
+  }
+  .scan-frame-guide {
+    position: absolute;
+    inset: 12% 10%;
+    border: 2px solid rgba(56, 189, 248, 0.85);
+    border-radius: 18px;
+    pointer-events: none;
+  }
+  .scan-line {
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    height: 2px;
+    background: #38bdf8;
+    will-change: transform;
+  }
+  .camera-controls {
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 14px 18px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    flex-shrink: 0;
+  }
+  .zoom-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .zoom-presets { display: flex; gap: 6px; flex: 1; }
+  .z-btn {
+    flex: 1;
+    height: 36px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .z-btn.active { background: #2563eb; border-color: #3b82f6; }
+  .torch-btn {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.08);
+    color: #fde047;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    display: none;
+  }
+  .torch-btn.on { background: #eab308; color: #0f172a; border-color: #eab308; }
+  .modal-tip {
+    font-size: 12.5px;
+    color: #cbd5e1;
+    text-align: center;
+    margin-bottom: 10px;
+    line-height: 1.35;
+  }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-btn {
+    flex: 1;
+    height: 42px;
+    border-radius: 9px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: #1e293b;
+    color: #fff;
+    font-weight: 700;
+    font-size: 13.5px;
+    cursor: pointer;
+  }
+  .modal-btn.primary { background: #2563eb; border-color: #2563eb; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-top">
+    <div class="title" id="appMainTitle">BÀN GIAO THANH LÝ 2026 - KV4</div>
+    <div class="mode-switch">
+      <button class="mode-btn active" id="modeHandoverBtn" onclick="setAppMode('HANDOVER')">🚚 Bàn giao</button>
+      <button class="mode-btn" id="modeAuditBtn" onclick="setAppMode('AUDIT')">🏷️ Kiểm kê</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-box" onclick="filterByStatus('HANDED')" id="boxHanded">
+      <div class="stat-num c-green" id="cntHanded">0</div>
+      <div class="stat-lbl">Đã giao</div>
+    </div>
+    <div class="stat-box" onclick="filterByStatus('STAGED')" id="boxStaged">
+      <div class="stat-num c-amber" id="cntStaged">0</div>
+      <div class="stat-lbl">Đã kiểm kê</div>
+    </div>
+    <div class="stat-box" onclick="filterByStatus('MISSING')" id="boxMissing">
+      <div class="stat-num c-red" id="cntMissing">0</div>
+      <div class="stat-lbl">Thiếu</div>
+    </div>
+    <div class="stat-box active-stat" onclick="filterByStatus('ALL')" id="boxAll">
+      <div class="stat-num c-blue" id="cntTotal">128</div>
+      <div class="stat-lbl">Tổng số</div>
+    </div>
+  </div>
+
+  <div class="search-row">
+    <div class="search-wrap">
+      <input type="text" id="searchInput" class="search-input" placeholder="Gõ TL-xxx, Mã TS, Serial hoặc tên..." autocomplete="off">
+      <button id="clearBtn" class="clear-btn" aria-label="Xóa">✕</button>
+    </div>
+    <button class="qr-btn qr-cam-btn" onclick="openCameraScanner()">📷 Quét QR</button>
+    <button class="qr-btn qr-img-btn" onclick="triggerImageUpload()">🖼️ Ảnh</button>
+    <input type="file" id="qrFileInput" accept="image/*" style="display:none" onchange="handleQrImageFile(event)">
+  </div>
+  <div class="qr-banner" id="qrBanner">
+    <span id="qrBannerText">Nội dung QR: <code></code></span>
+    <button onclick="hideQrBanner()" style="background:none;border:none;color:#fff;font-weight:bold;cursor:pointer;">✕</button>
+  </div>
+</div>
+
+<div class="filters" id="teamFilters">
+  <button class="chip active" data-team="ALL">Tất cả (128)</button>
+  <button class="chip" data-team="TT">Đội TT (54)</button>
+  <button class="chip" data-team="GS">Đội GS (32)</button>
+  <button class="chip" data-team="TH">Đội TH (28)</button>
+  <button class="chip" data-team="QLT">QLT (14)</button>
+</div>
+
+<div class="status-tabs" id="statusTabs">
+  <button class="stab active" data-status="ALL">Tất cả (<span id="tabAll">128</span>)</button>
+  <button class="stab" data-status="STAGED">Đã kiểm kê (<span id="tabStaged">0</span>)</button>
+  <button class="stab" data-status="HANDED">Đã giao (<span id="tabHanded">0</span>)</button>
+  <button class="stab" data-status="MISSING">Thiếu (<span id="tabMissing">0</span>)</button>
+  <button class="stab" data-status="PENDING">Chưa xử lý (<span id="tabPending">128</span>)</button>
+</div>
+
+<div class="list" id="assetList"></div>
+
+<div class="bottom-bar">
+  <button class="b-btn btn-copy" onclick="copyHandoverReport()">📋 Báo cáo</button>
+  <button class="b-btn btn-missing-rpt" onclick="copyMissingList()">⚠️ DS thiếu</button>
+  <button class="b-btn btn-export" onclick="exportXLSX()">📊 Xuất Excel</button>
+  <button class="b-btn btn-sync" onclick="openSyncModal()">🔄 Sao lưu</button>
+</div>
+
+<!-- Hidden file input for Import (supports both .json backup and .xlsx Excel report) -->
+<input type="file" id="importDataInput" accept=".json,.xlsx,.xls" style="display:none" onchange="handleImportDataFile(event)">
+
+<!-- Sync / Backup & Restore Modal -->
+<div class="custom-modal-backdrop" id="syncModal" onclick="if(event.target===this) closeSyncModal()">
+  <div class="custom-modal-card">
+    <div class="cm-title">🔄 Đồng bộ & Sao lưu dữ liệu (Điện thoại ↔ Máy tính)</div>
+    <div class="cm-sub">Vì dữ liệu được lưu riêng trên từng trình duyệt, bạn hãy xuất file từ điện thoại gửi qua Zalo sang máy tính rồi bấm Nhập để tiếp tục cập nhật mà không mất số liệu.</div>
+    <div class="sync-box-group">
+      <button type="button" class="sync-option" onclick="exportBackupJSON()">
+        <div class="sync-opt-title">📤 1. Xuất file sao lưu nhanh (.JSON)</div>
+        <div class="sync-opt-desc">Tải về file sao lưu nhẹ để gửi qua Zalo/AirDrop sang máy tính hoặc thiết bị khác.</div>
+      </button>
+      <button type="button" class="sync-option" onclick="closeSyncModal(); exportXLSX();">
+        <div class="sync-opt-title">📊 2. Xuất báo cáo Excel (.XLSX)</div>
+        <div class="sync-opt-desc">Xuất bảng tổng hợp & chi tiết 128 tài sản chuẩn định dạng Excel (cũng có thể dùng để nạp ngược lại app).</div>
+      </button>
+      <button type="button" class="sync-option" onclick="triggerImportData()">
+        <div class="sync-opt-title">📥 3. Nhập / Khôi phục dữ liệu từ file (.JSON hoặc .XLSX)</div>
+        <div class="sync-opt-desc">Chọn file sao lưu <b>.json</b> hoặc file báo cáo <b>.xlsx</b> đã xuất trước đó để khôi phục toàn bộ trạng thái kiểm kê, bàn giao và ghi chú.</div>
+      </button>
+    </div>
+    <div class="cm-actions">
+      <button type="button" class="cm-btn" onclick="closeSyncModal()">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- Custom In-App Note & Missing Reason Modal -->
+<div class="custom-modal-backdrop" id="noteModal" onclick="if(event.target===this) closeNoteModal()">
+  <div class="custom-modal-card">
+    <div class="cm-title" id="noteModalTitle">📝 Ghi chú tài sản</div>
+    <div class="cm-sub" id="noteModalSub">Nhập ghi chú hiện trạng hoặc chọn nhanh mẫu bên dưới:</div>
+    <div class="cm-presets" id="notePresets">
+      <button type="button" class="cm-preset-chip" onclick="appendNotePreset('Đã kiểm kê, dán tem tạm')">✅ Đã dán tem tạm</button>
+      <button type="button" class="cm-preset-chip" onclick="appendNotePreset('Mất tem TS gốc, đúng model')">🏷️ Mất tem gốc</button>
+      <button type="button" class="cm-preset-chip" onclick="appendNotePreset('CNTT đã xóa dữ liệu')">🔒 Đã xóa dữ liệu</button>
+      <button type="button" class="cm-preset-chip" onclick="appendNotePreset('Chưa tìm thấy tại Đội - đang xác minh')">⚠️ Chưa tìm thấy</button>
+      <button type="button" class="cm-preset-chip" onclick="appendNotePreset('Gắn tường - bàn giao tại chỗ')">❄️ Máy lạnh gắn tường</button>
+    </div>
+    <textarea id="noteModalInput" class="cm-textarea" placeholder="Nhập nội dung ghi chú..."></textarea>
+    <div class="cm-actions">
+      <button type="button" class="cm-btn" onclick="closeNoteModal()">Hủy</button>
+      <button type="button" class="cm-btn save" onclick="saveNoteModal()">💾 Lưu ghi chú</button>
+    </div>
+  </div>
+</div>
+
+<!-- WASM Ultra-Fast QR Scanner Modal -->
+<div class="modal-overlay" id="qrModal">
+  <div class="modal-header">
+    <div>📷 Quét QR Tài Sản <span class="engine-pill" id="engineBadge">WASM C++</span></div>
+    <button class="modal-close" onclick="closeCameraScanner()">✕</button>
+  </div>
+  <div class="video-stage">
+    <video id="nativeVideo" playsinline autoplay muted></video>
+    <div class="scan-frame-guide" id="scanGuideBox">
+      <div class="scan-line" id="scanLineEl"></div>
+    </div>
+  </div>
+  <div class="camera-controls">
+    <div class="zoom-row" id="zoomControlRow">
+      <span style="font-size:12px;color:#94a3b8;font-weight:700;">Thu phóng:</span>
+      <div class="zoom-presets" id="zoomButtons"></div>
+      <button class="torch-btn" id="torchBtn" onclick="toggleTorch()">🔦 Đèn</button>
+    </div>
+    <div class="modal-tip" id="scannerStatus">Quét mã QR hoặc tem TL-xxx để cập nhật trạng thái ngay.</div>
+    <div class="modal-actions">
+      <button class="modal-btn primary" onclick="closeCameraScanner(); triggerImageUpload();">🖼️ Chọn ảnh QR từ máy</button>
+      <button class="modal-btn" onclick="closeCameraScanner()">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+try {
+  if (!('BarcodeDetector' in window) && window.barcodeDetectorPolyfill) {
+    window.BarcodeDetector = window.barcodeDetectorPolyfill.BarcodeDetectorPolyfill;
+  }
+} catch (e) {}
+
+const ASSETS = [{"id": 1, "tl": "TL-001", "loai": "TSCĐ", "ma": "000144594", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3007", "sn": "QV985av3007", "sn_src": "col", "doi": "TH", "vt": "TH (kho)"}, {"id": 2, "tl": "TL-002", "loai": "TSCĐ", "ma": "000144661", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính hiệu HP ProDesk 600 GI (Không MH) (5398)", "sn": "5398", "sn_src": "col", "doi": "TH", "vt": "TH (kho)"}, {"id": 3, "tl": "TL-003", "loai": "TSCĐ", "ma": "000144622", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG CO MAN HINH TEM (6122)", "sn": "6122", "sn_src": "col", "doi": "TH", "vt": "TH (kho)"}, {"id": 4, "tl": "TL-004", "loai": "TSCĐ", "ma": "000144623", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG MAN HINH TEM TS(6125)", "sn": "6125", "sn_src": "col", "doi": "TH", "vt": "TH (kho)"}, {"id": 5, "tl": "TL-005", "loai": "TSCĐ", "ma": "000144624", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 G1KHONG MAN HINHTEM TS(6126)", "sn": "6126", "sn_src": "col", "doi": "TH", "vt": "TH (internet)"}, {"id": 6, "tl": "TL-006", "loai": "TSCĐ", "ma": "000144633", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG MAN HINH TEM (6135)", "sn": "6135", "sn_src": "col", "doi": "TH", "vt": "TH (A Thuật)"}, {"id": 7, "tl": "TL-007", "loai": "TSCĐ", "ma": "000144587", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3003", "sn": "QV985av3003", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 8, "tl": "TL-008", "loai": "TSCĐ", "ma": "000144588", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3004", "sn": "QV985av3004", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 9, "tl": "TL-009", "loai": "TSCĐ", "ma": "000144647", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính hiệu HP ProDesk 600 GI (Không MH) (5390)", "sn": "5390", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 10, "tl": "TL-010", "loai": "TSCĐ", "ma": "000144649", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính hiệu HP ProDesk 600 GI (Không MH) (5389)", "sn": "5389", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 11, "tl": "TL-011", "loai": "TSCĐ", "ma": "000144650", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính hiệu HP ProDesk 600 GI (Không MH) (5391)", "sn": "5391", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 12, "tl": "TL-012", "loai": "TSCĐ", "ma": "000144651", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính hiệu HP ProDesk 600 GI (Không MH) (5405)", "sn": "5405", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 13, "tl": "TL-013", "loai": "TSCĐ", "ma": "000144644", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG MAN HINH TEM TS(6117)", "sn": "6117", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 14, "tl": "TL-014", "loai": "TSCĐ", "ma": "000144668", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3029", "sn": "QV985av3029", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 15, "tl": "TL-015", "loai": "TSCĐ", "ma": "000144669", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3030", "sn": "QV985av3030", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 16, "tl": "TL-016", "loai": "TSCĐ", "ma": "000144520", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3031", "sn": "QV985av3031", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 17, "tl": "TL-017", "loai": "TSCĐ", "ma": "000144581", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3032", "sn": "QV985av3032", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 18, "tl": "TL-018", "loai": "TSCĐ", "ma": "000144582", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3033", "sn": "QV985av3033", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 19, "tl": "TL-019", "loai": "TSCĐ", "ma": "000144583", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3034", "sn": "QV985av3034", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 20, "tl": "TL-020", "loai": "TSCĐ", "ma": "000144590", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3036", "sn": "QV985av3036", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 21, "tl": "TL-021", "loai": "TSCĐ", "ma": "000144591", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3037", "sn": "QV985av3037", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 22, "tl": "TL-022", "loai": "TSCĐ", "ma": "000144592", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3038", "sn": "QV985av3038", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 23, "tl": "TL-023", "loai": "TSCĐ", "ma": "000144593", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3039", "sn": "QV985av3039", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 24, "tl": "TL-024", "loai": "TSCĐ", "ma": "000144498", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3040", "sn": "QV985av3040", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 25, "tl": "TL-025", "loai": "TSCĐ", "ma": "000144499", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3041", "sn": "QV985av3041", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 26, "tl": "TL-026", "loai": "TSCĐ", "ma": "000144500", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3042", "sn": "QV985av3042", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 27, "tl": "TL-027", "loai": "TSCĐ", "ma": "000144501", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3043", "sn": "QV985av3043", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 28, "tl": "TL-028", "loai": "TSCĐ", "ma": "000144502", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3044", "sn": "QV985av3044", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 29, "tl": "TL-029", "loai": "TSCĐ", "ma": "000144503", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3045", "sn": "QV985av3045", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 30, "tl": "TL-030", "loai": "TSCĐ", "ma": "000144607", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Máy vi tính trạm Dell 7010 - 12137", "sn": "12137", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 31, "tl": "TL-031", "loai": "TSCĐ", "ma": "000144608", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Máy vi tính trạm Dell 7010 - 12138", "sn": "12138", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 32, "tl": "TL-032", "loai": "TSCĐ", "ma": "000144596", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3009", "sn": "QV985av3009", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 33, "tl": "TL-033", "loai": "TSCĐ", "ma": "000144494", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3013", "sn": "QV985av3013", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 34, "tl": "TL-034", "loai": "TSCĐ", "ma": "000144495", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3014", "sn": "QV985av3014", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 35, "tl": "TL-035", "loai": "TSCĐ", "ma": "000144496", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3015", "sn": "QV985av3015", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 36, "tl": "TL-036", "loai": "TSCĐ", "ma": "000144497", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3016", "sn": "QV985av3016", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 37, "tl": "TL-037", "loai": "TSCĐ", "ma": "000144505", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3017", "sn": "QV985av3017", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 38, "tl": "TL-038", "loai": "TSCĐ", "ma": "000144506", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3018", "sn": "QV985av3018", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 39, "tl": "TL-039", "loai": "TSCĐ", "ma": "000144662", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính hiệu HP ProDesk 600 GI (Không MH) (5392)", "sn": "5392", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 40, "tl": "TL-040", "loai": "TSCĐ", "ma": "000144626", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG MAN HINH TEM TS(6128)", "sn": "6128", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 41, "tl": "TL-041", "loai": "TSCĐ", "ma": "000144627", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG MAN HINH TEM TS(6129)", "sn": "6129", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 42, "tl": "TL-042", "loai": "TSCĐ", "ma": "000144616", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy tính xách tay (Laptop)", "ten": "Máy tính xách tay SONY VAIO SVE15114 FXS - 36600", "sn": "36600", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 43, "tl": "TL-043", "loai": "TSCĐ", "ma": "000146421", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2 HP (5217)", "sn": "5217", "sn_src": "col", "doi": "TH", "vt": "TH"}, {"id": 44, "tl": "TL-044", "loai": "TSCĐ", "ma": "000145635", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5315)", "sn": "5315", "sn_src": "col", "doi": "TH", "vt": "TH"}, {"id": 45, "tl": "TL-045", "loai": "TSCĐ", "ma": "000146549", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5316)", "sn": "5316", "sn_src": "col", "doi": "TH", "vt": "TH"}, {"id": 46, "tl": "TL-046", "loai": "TSCĐ", "ma": "000146258", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5313)", "sn": "5313", "sn_src": "col", "doi": "TH", "vt": "TH"}, {"id": 47, "tl": "TL-047", "loai": "TSCĐ", "ma": "000146309", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5314)", "sn": "5314", "sn_src": "col", "doi": "TH", "vt": "TH"}, {"id": 48, "tl": "TL-048", "loai": "TSCĐ", "ma": "000690485", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Điều hòa Panasonic 12000BTU", "sn": "", "sn_src": "", "doi": "TH", "vt": "TH"}, {"id": 49, "tl": "TL-049", "loai": "TSCĐ", "ma": "000690488", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Điều hòa Panasonic 18000BTU", "sn": "", "sn_src": "", "doi": "TH", "vt": "TH"}, {"id": 50, "tl": "TL-050", "loai": "TSCĐ", "ma": "000145880", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy ĐHKK Panasonic - 2 cục", "sn": "", "sn_src": "", "doi": "QLT", "vt": "QLT"}, {"id": 51, "tl": "TL-051", "loai": "TSCĐ", "ma": "000145838", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP (5212)", "sn": "5212", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 52, "tl": "TL-052", "loai": "TSCĐ", "ma": "000146355", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Panasonic 2.0 HP, công suất: 18.000BTU/h, Model: CU/CS KC18QKH-8 (Tem TS: 8647)", "sn": "8647", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 53, "tl": "TL-053", "loai": "TSCĐ", "ma": "000123759", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Thiết bị chuyên dùng & Khác", "ten": "May lanh panasonic CU/CS-KC18QKH", "sn": "", "sn_src": "", "doi": "TT", "vt": "TT"}, {"id": 54, "tl": "TL-054", "loai": "TSCĐ", "ma": "000752044", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 1.5HP", "sn": "", "sn_src": "", "doi": "TT", "vt": "TT"}, {"id": 55, "tl": "TL-055", "loai": "TSCĐ", "ma": "000121139", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy điều hòa không khí (12491) Reetech 1.5HP", "sn": "12491", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 56, "tl": "TL-056", "loai": "TSCĐ", "ma": "000121750", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy điều hòa không khí (7622) Reetech 1.5HP", "sn": "7622", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 57, "tl": "TL-057", "loai": "TSCĐ", "ma": "000121095", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy điều hòa không khí (7623) Reetech 1.5HP", "sn": "7623", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 58, "tl": "TL-058", "loai": "TSCĐ", "ma": "000121104", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy điều hòa không khí-KC18PKH (01227) Reetech 1.5HP", "sn": "01227", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 59, "tl": "TL-059", "loai": "TSCĐ", "ma": "000146103", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5319)", "sn": "5319", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 60, "tl": "TL-060", "loai": "TSCĐ", "ma": "000146552", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5317)", "sn": "5317", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 61, "tl": "TL-061", "loai": "TSCĐ", "ma": "000146006", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin 2HP FTN50JXV1V/RN50CJXV1V (5320)", "sn": "5320", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 62, "tl": "TL-062", "loai": "TSCĐ", "ma": "000145832", "nhom": "3. Thiết bị gắn tường (Máy lạnh)", "cl": "Máy lạnh / ĐHKK", "ten": "Máy lạnh Daikin- model FTV50AX1V TEM TS 9897", "sn": "9897", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 63, "tl": "TL-063", "loai": "TSCĐ", "ma": "000145801", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Máy ảnh Sony Alpha A6000 (Tem TS: 752)", "sn": "752", "sn_src": "col", "doi": "GS", "vt": "Để trống cột đội ở file 506"}, {"id": 64, "tl": "TL-064", "loai": "TSCĐ", "ma": "000145834", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Máy chiếu", "ten": "Máy chiếu Panasonic PT-VX400TEA", "sn": "", "sn_src": "", "doi": "TH", "vt": "Để trống cột đội ở file 506"}, {"id": 65, "tl": "TL-065", "loai": "TSCĐ", "ma": "000766718", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Máy chiếu", "ten": "Máy chiếu Hitachi CP-X3042WN (Dây HDMI; Dây VGA; Công lắp, dây điện, nẹp, cài đặt kết nối âm thanh, hình ảnh)", "sn": "", "sn_src": "", "doi": "TH", "vt": "Để trống cột đội ở file 506"}, {"id": 66, "tl": "TL-066", "loai": "TSCĐ", "ma": "000146541", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy Photocopy", "ten": "Máy Photo KTS hiệu Sharp MX-M452N /35601", "sn": "35601", "sn_src": "col", "doi": "TT", "vt": "Để trống cột đội ở file 506"}, {"id": 67, "tl": "TL-067", "loai": "TSCĐ", "ma": "000146600", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy Photocopy", "ten": "Máy Photocopy Ricoh MP 2001L (5200)", "sn": "5200", "sn_src": "col", "doi": "TT", "vt": "Để trống cột đội ở file 506"}, {"id": 68, "tl": "TL-068", "loai": "TSCĐ", "ma": "000146492", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy Photocopy", "ten": "Máy Photocopy Ricoh MP 2001L (35600  )", "sn": "35600", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 69, "tl": "TL-069", "loai": "TSCĐ", "ma": "000145628", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d - 36598", "sn": "36598", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 70, "tl": "TL-070", "loai": "TSCĐ", "ma": "000146290", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser A4 HP LaserJet Pro400 M401 dne  (7160)", "sn": "7160", "sn_src": "col", "doi": "QLT", "vt": "QLT"}, {"id": 71, "tl": "TL-071", "loai": "TSCĐ", "ma": "000146593", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser A4 HP LaserJet Pro400 M401 dne  (7166)", "sn": "7166", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 72, "tl": "TL-072", "loai": "TSCĐ", "ma": "000146598", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser A4 HP LaserJet Pro400 M401 dne  (7167)", "sn": "7167", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 73, "tl": "TL-073", "loai": "TSCĐ", "ma": "000146381", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3112", "sn": "3112", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 74, "tl": "TL-074", "loai": "TSCĐ", "ma": "000146240", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d - 36599", "sn": "36599", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 75, "tl": "TL-075", "loai": "TSCĐ", "ma": "000146516", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3102", "sn": "3102", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 76, "tl": "TL-076", "loai": "TSCĐ", "ma": "000146179", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3105", "sn": "3105", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 77, "tl": "TL-077", "loai": "TSCĐ", "ma": "000146387", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3106", "sn": "3106", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 78, "tl": "TL-078", "loai": "TSCĐ", "ma": "000146479", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3107", "sn": "3107", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 79, "tl": "TL-079", "loai": "TSCĐ", "ma": "000146556", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3109", "sn": "3109", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 80, "tl": "TL-080", "loai": "TSCĐ", "ma": "000146332", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in laser HP P400 M401d – 3110", "sn": "3110", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 81, "tl": "TL-081", "loai": "TSCĐ", "ma": "000146350", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser A4 HP LaserJet Pro400 M401 dne  (7162)", "sn": "7162", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 82, "tl": "TL-082", "loai": "TSCĐ", "ma": "000144507", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3019", "sn": "QV985av3019", "sn_src": "col", "doi": "GS", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 83, "tl": "TL-083", "loai": "TSCĐ", "ma": "000144508", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "Bộ máy vi tính HP Compaq pro 6300 QV985av3020", "sn": "QV985av3020", "sn_src": "col", "doi": "GS", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 84, "tl": "TL-084", "loai": "TSCĐ", "ma": "000144628", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "máy trạm HP PRODESK 600 KHONG MAN HINH TEM TS(6130)", "sn": "6130", "sn_src": "col", "doi": "GS", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 85, "tl": "TL-085", "loai": "TSCĐ", "ma": "000146245", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Máy phát hiện và cảnh báo phóng xạ Thermo scientific RadEye PRD(13372)", "sn": "13372", "sn_src": "col", "doi": "TT", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 86, "tl": "TL-086", "loai": "CCDC", "ma": "000179568", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2585", "sn": "2585", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 87, "tl": "TL-087", "loai": "CCDC", "ma": "000179526", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2586", "sn": "2586", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 88, "tl": "TL-088", "loai": "CCDC", "ma": "000179520", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2587", "sn": "2587", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 89, "tl": "TL-089", "loai": "CCDC", "ma": "000179576", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2588", "sn": "2588", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 90, "tl": "TL-090", "loai": "CCDC", "ma": "000179584", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2589 ( màn hình máy tính HP Prodisplay)", "sn": "2589", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 91, "tl": "TL-091", "loai": "CCDC", "ma": "000179529", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2569 (màn hình máy tính HP ProDisplay)", "sn": "2569", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 92, "tl": "TL-092", "loai": "CCDC", "ma": "000179540", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính SamSung 21.5” LED 4287", "sn": "4287", "sn_src": "name", "doi": "TH", "vt": "TH"}, {"id": 93, "tl": "TL-093", "loai": "CCDC", "ma": "000179543", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 2572", "sn": "2572", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 94, "tl": "TL-094", "loai": "CCDC", "ma": "000179533", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 2573", "sn": "2573", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 95, "tl": "TL-095", "loai": "CCDC", "ma": "000179556", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 2574", "sn": "2574", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 96, "tl": "TL-096", "loai": "CCDC", "ma": "000179514", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 2575", "sn": "2575", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 97, "tl": "TL-097", "loai": "CCDC", "ma": "000179497", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2576", "sn": "2576", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 98, "tl": "TL-098", "loai": "CCDC", "ma": "000179563", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2577", "sn": "2577", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 99, "tl": "TL-099", "loai": "CCDC", "ma": "000179510", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2578", "sn": "2578", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 100, "tl": "TL-100", "loai": "CCDC", "ma": "000179567", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2579", "sn": "2579", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 101, "tl": "TL-101", "loai": "CCDC", "ma": "000179508", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2580", "sn": "2580", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 102, "tl": "TL-102", "loai": "CCDC", "ma": "000179487", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2581", "sn": "2581", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 103, "tl": "TL-103", "loai": "CCDC", "ma": "000179572", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2582", "sn": "2582", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 104, "tl": "TL-104", "loai": "CCDC", "ma": "000179530", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2583", "sn": "2583", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 105, "tl": "TL-105", "loai": "CCDC", "ma": "000179569", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính Acer Model K242HL LED 24\" 2584", "sn": "2584", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 106, "tl": "TL-106", "loai": "CCDC", "ma": "000179578", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính SamSung 21.5” LED 4251", "sn": "4251", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 107, "tl": "TL-107", "loai": "CCDC", "ma": "000179557", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính SamSung 21.5” LED 4256", "sn": "4256", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 108, "tl": "TL-108", "loai": "CCDC", "ma": "000179577", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính SamSung 21.5” LED 4257", "sn": "4257", "sn_src": "name", "doi": "TT", "vt": "TT"}, {"id": 109, "tl": "TL-109", "loai": "CCDC", "ma": "000180335", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Thiết bị Smart Wireless", "sn": "", "sn_src": "", "doi": "GS", "vt": "GS"}, {"id": 110, "tl": "TL-110", "loai": "CCDC", "ma": "000180807", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Máy đọc mã vạch Gryphon 1 GD4430, 2D (2492)", "sn": "2492", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 111, "tl": "TL-111", "loai": "CCDC", "ma": "000180900", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "UPS CHO MÁY TRẠM 1KVA-HUYNDAI-HD  TEM TS(6153)", "sn": "6153", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 112, "tl": "TL-112", "loai": "CCDC", "ma": "000697157", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "UPS CHO MÁY TRẠM: HUYNDAI HD-500VA - 8721", "sn": "8721", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 113, "tl": "TL-113", "loai": "CCDC", "ma": "000179712", "nhom": "4. Thiết bị chuyên dùng & PCCC", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Bình  CO2-PCCC", "sn": "", "sn_src": "", "doi": "GS", "vt": "GS"}, {"id": 114, "tl": "TL-114", "loai": "CCDC", "ma": "000180890", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Ổ đĩa cứng Server", "ten": "Ổ đĩa cứng IBM 145GB, FRU 42D0633 cho server IBM X3500M2", "sn": "", "sn_src": "", "doi": "TH", "vt": "TH"}, {"id": 115, "tl": "TL-115", "loai": "CCDC", "ma": "000180894", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Ổ đĩa cứng Server", "ten": "Ổ đĩa cứng IBM 73GB, FRU 39R7308 cho server IBM X346", "sn": "", "sn_src": "", "doi": "TH", "vt": "TH"}, {"id": 116, "tl": "TL-116", "loai": "CCDC", "ma": "000180908", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Ổ đĩa cứng Server", "ten": "Ổ đĩa cứng IBM 73GB, FRU 39R7308 cho server IBM X346", "sn": "", "sn_src": "", "doi": "TH", "vt": "TH"}, {"id": 117, "tl": "TL-117", "loai": "CCDC", "ma": "000180936", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Ổ đĩa cứng Server", "ten": "Ổ đĩa cứng IBM 73GB, FRU 39R7308 cho server IBM X346", "sn": "", "sn_src": "", "doi": "TH", "vt": "TH"}, {"id": 118, "tl": "TL-118", "loai": "CCDC", "ma": "000180884", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in A4: HP Laser Jetpro400 M401dn Tem TS(6181)", "sn": "6181", "sn_src": "col", "doi": "TH", "vt": "TH"}, {"id": 119, "tl": "TL-119", "loai": "CCDC", "ma": "000180792", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser HP M401dn -12161", "sn": "12161", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 120, "tl": "TL-120", "loai": "CCDC", "ma": "000180738", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser HP M401dn -12163", "sn": "12163", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 121, "tl": "TL-121", "loai": "CCDC", "ma": "000180749", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in Laser HP M401dn -12164", "sn": "12164", "sn_src": "col", "doi": "TT", "vt": "TT"}, {"id": 122, "tl": "TL-122", "loai": "CCDC", "ma": "", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Máy in laser A4", "ten": "Máy in khổ A4: FuJi Xerox P365d: MTS: 11553", "sn": "11553", "sn_src": "name", "doi": "QLT", "vt": "QLT"}, {"id": 123, "tl": "TL-123", "loai": "CCDC", "ma": "000180756", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Máy fax Panasonic KXFL612CX (5225)", "sn": "5225", "sn_src": "col", "doi": "GS", "vt": "GS"}, {"id": 124, "tl": "TL-124", "loai": "CCDC", "ma": "000179582", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Màn hình máy tính rời", "ten": "Màn hình máy tính SamSung 21.5” LED 4240", "sn": "4240", "sn_src": "name", "doi": "GS", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 125, "tl": "TL-125", "loai": "CCDC", "ma": "000180363", "nhom": "2. Thiết bị văn phòng & Phụ trợ", "cl": "Thiết bị chuyên dùng & Khác", "ten": "Máy nước uống nóng lạnh hiệu ALASKA", "sn": "", "sn_src": "", "doi": "GS", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 126, "tl": "TL-126", "loai": "CCDC", "ma": "000180932", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "UPS CHO MÁY TRẠM 1KVA-HUYNDAI-HD  TEM TS(6150)", "sn": "6150", "sn_src": "col", "doi": "QLT", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 127, "tl": "TL-127", "loai": "CCDC", "ma": "000180899", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "UPS CHO MÁY TRẠM 1KVA-HUYNDAI-HD  TEM TS(6151)", "sn": "6151", "sn_src": "col", "doi": "QLT", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}, {"id": 128, "tl": "TL-128", "loai": "CCDC", "ma": "000180920", "nhom": "1. Thiết bị CNTT & Lưu trữ", "cl": "Máy vi tính để bàn / Máy trạm", "ten": "UPS CHO MÁY TRẠM 1KVA-HUYNDAI-HD  TEM TS(6171)", "sn": "6171", "sn_src": "col", "doi": "QLT", "vt": "Không có trong file 506 (bổ sung sau) đề xuất TL đợt 2/2026"}];
+const STORAGE_KEY = 'hqkv4_thanhly_2026_state_v1';
+
+let rawState = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+let state = {};
+ASSETS.forEach(a => {
+  const old = rawState[a.id] || {};
+  let st = old.status;
+  if (!st) {
+    st = old.done ? 'STAGED' : 'PENDING';
+  }
+  state[a.id] = {
+    status: st,
+    time: old.time || '',
+    handoverTime: old.handoverTime || '',
+    note: old.note || ''
+  };
+});
+
+let appMode = 'HANDOVER';
+let currentTeam = 'ALL';
+let currentStatus = 'ALL';
+let searchQuery = '';
+let lastMatchedId = null;
+let editingNoteAssetId = null;
+
+// Scanner state
+let mediaStream = null;
+let videoTrack = null;
+let scanLoopTimer = null;
+let isScanningActive = false;
+let torchOn = false;
+let currentZoom = 1;
+let supportsHardwareZoom = false;
+let sharedDetector = null;
+let offscreenCanvas = document.createElement('canvas');
+let offscreenCtx = offscreenCanvas.getContext('2d', { willReadFrequently: true });
+
+async function getOrCreateDetector() {
+  if (sharedDetector) return sharedDetector;
+  const DetectorClass = window.BarcodeDetector || (window.barcodeDetectorPolyfill && window.barcodeDetectorPolyfill.BarcodeDetectorPolyfill);
+  if (DetectorClass) {
+    try {
+      sharedDetector = new DetectorClass({ formats: ['qr_code'] });
+      return sharedDetector;
+    } catch (e) {}
+  }
+  return null;
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateStats();
+}
+
+function removeVietnameseTones(str) {
+  return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+}
+
+function setAppMode(mode) {
+  appMode = mode;
+  const handoverBtn = document.getElementById('modeHandoverBtn');
+  const auditBtn = document.getElementById('modeAuditBtn');
+  const titleEl = document.getElementById('appMainTitle');
+
+  handoverBtn.classList.toggle('active', mode === 'HANDOVER');
+  auditBtn.classList.toggle('active', mode === 'AUDIT');
+  auditBtn.classList.toggle('audit-active', mode === 'AUDIT');
+
+  if (mode === 'AUDIT') {
+    titleEl.textContent = 'KIỂM KÊ & DÁN TEM 2026 - KV4';
+  } else {
+    titleEl.textContent = 'BÀN GIAO THANH LÝ 2026 - KV4';
+  }
+  render();
+}
+
+function filterByStatus(status) {
+  currentStatus = status;
+  document.querySelectorAll('#statusTabs .stab').forEach(b => {
+    b.classList.toggle('active', b.dataset.status === status);
+  });
+  document.getElementById('boxHanded').classList.toggle('active-stat', status === 'HANDED');
+  document.getElementById('boxStaged').classList.toggle('active-stat', status === 'STAGED');
+  document.getElementById('boxMissing').classList.toggle('active-stat', status === 'MISSING');
+  document.getElementById('boxAll').classList.toggle('active-stat', status === 'ALL');
+  render();
+}
+
+function updateStats() {
+  let gHanded = 0, gStaged = 0, gMissing = 0;
+  ASSETS.forEach(a => {
+    const s = state[a.id].status;
+    if (s === 'HANDED') gHanded++;
+    else if (s === 'STAGED') gStaged++;
+    else if (s === 'MISSING') gMissing++;
+  });
+  document.getElementById('cntHanded').textContent = gHanded;
+  document.getElementById('cntStaged').textContent = gStaged;
+  document.getElementById('cntMissing').textContent = gMissing;
+  document.getElementById('cntTotal').textContent = ASSETS.length;
+
+  const scopedAssets = (currentTeam === 'ALL') ? ASSETS : ASSETS.filter(a => a.doi === currentTeam);
+  let tHanded = 0, tStaged = 0, tMissing = 0, tPending = 0;
+  scopedAssets.forEach(a => {
+    const s = state[a.id].status;
+    if (s === 'HANDED') tHanded++;
+    else if (s === 'STAGED') tStaged++;
+    else if (s === 'MISSING') tMissing++;
+    else tPending++;
+  });
+
+  document.getElementById('tabAll').textContent = scopedAssets.length;
+  document.getElementById('tabHanded').textContent = tHanded;
+  document.getElementById('tabStaged').textContent = tStaged;
+  document.getElementById('tabMissing').textContent = tMissing;
+  document.getElementById('tabPending').textContent = tPending;
+}
+
+function setAssetStatus(id, newStatus) {
+  const nowStr = new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+  if (state[id].status === newStatus) {
+    state[id].status = 'PENDING';
+  } else {
+    state[id].status = newStatus;
+    if (newStatus === 'HANDED') {
+      state[id].handoverTime = nowStr;
+    } else if (newStatus === 'STAGED') {
+      state[id].time = nowStr;
+    } else if (newStatus === 'MISSING') {
+      if (!state[id].note) {
+        state[id].note = 'Chưa tìm thấy hiện vật - đang rà soát';
+      }
+      saveState();
+      render();
+      openNoteModal(id, true);
+      return;
+    }
+  }
+  saveState();
+  render();
+}
+
+// --- IN-APP MODAL FOR NOTES ---
+function openNoteModal(id, isMissingPrompt = false) {
+  editingNoteAssetId = id;
+  const asset = ASSETS.find(a => a.id === id);
+  const titleEl = document.getElementById('noteModalTitle');
+  const subEl = document.getElementById('noteModalSub');
+  const inputEl = document.getElementById('noteModalInput');
+
+  if (isMissingPrompt) {
+    titleEl.textContent = `⚠️ Ghi chú tài sản thiếu (${asset ? asset.tl : ''})`;
+    subEl.textContent = asset ? `${asset.ten} (Đội ${asset.doi})` : 'Nhập lý do hoặc vị trí đang xác minh:';
+  } else {
+    titleEl.textContent = `📝 Ghi chú (${asset ? asset.tl : ''})`;
+    subEl.textContent = asset ? `${asset.ten} (Đội ${asset.doi})` : 'Nhập ghi chú hiện trạng:';
+  }
+
+  inputEl.value = state[id].note || '';
+  document.getElementById('noteModal').style.display = 'flex';
+  setTimeout(() => inputEl.focus(), 60);
+}
+
+function closeNoteModal() {
+  editingNoteAssetId = null;
+  document.getElementById('noteModal').style.display = 'none';
+}
+
+function appendNotePreset(text) {
+  const inputEl = document.getElementById('noteModalInput');
+  const cur = inputEl.value.trim();
+  if (!cur) {
+    inputEl.value = text;
+  } else if (!cur.includes(text)) {
+    inputEl.value = cur + '; ' + text;
+  }
+}
+
+function saveNoteModal() {
+  if (editingNoteAssetId !== null) {
+    const val = document.getElementById('noteModalInput').value.trim();
+    state[editingNoteAssetId].note = val;
+    saveState();
+    render();
+  }
+  closeNoteModal();
+}
+
+// --- EXPORT XLSX & BACKUP / IMPORT ---
+function exportXLSX() {
+  if (typeof XLSX === 'undefined') {
+    alert('Đang tải thư viện Excel, vui lòng thử lại sau 2 giây hoặc kiểm tra kết nối mạng.');
+    return;
+  }
+
+  const statusMap = {
+    'HANDED': 'Đã bàn giao cho bên mua',
+    'STAGED': 'Đã kiểm kê / Chờ bàn giao',
+    'MISSING': 'Chưa bàn giao - Thiếu / Đang xác minh',
+    'PENDING': 'Chưa kiểm đếm'
+  };
+
+  // Sheet 1: Tổng hợp theo Đội
+  const teams = ['TT', 'GS', 'TH', 'QLT'];
+  const teamNames = {
+    'TT': 'Đội Thủ tục hàng hóa XNK (TT)',
+    'GS': 'Đội Giám sát hải quan (GS)',
+    'TH': 'Đội Tổng hợp (TH)',
+    'QLT': 'Bộ phận Quản lý thuế (QLT)'
+  };
+
+  const summaryRows = [
+    ['BÁO CÁO TỔNG HỢP KIỂM KÊ & BÀN GIAO TÀI SẢN THANH LÝ NĂM 2026'],
+    ['Đơn vị: Hải quan cửa khẩu cảng Sài Gòn khu vực 4'],
+    ['Thời điểm xuất báo cáo:', new Date().toLocaleString('vi-VN')],
+    [],
+    ['STT', 'Đội / Bộ phận quản lý', 'Tổng chỉ tiêu', 'Đã bàn giao (Khai Phát)', 'Đã kiểm kê (Chờ giao)', 'Thiếu / Chưa tìm thấy', 'Chưa xử lý', 'Tỷ lệ đã giao (%)']
+  ];
+
+  let sumTotal = 0, sumHanded = 0, sumStaged = 0, sumMissing = 0, sumPending = 0;
+  teams.forEach((t, idx) => {
+    const list = ASSETS.filter(a => a.doi === t);
+    const h = list.filter(a => state[a.id].status === 'HANDED').length;
+    const s = list.filter(a => state[a.id].status === 'STAGED').length;
+    const m = list.filter(a => state[a.id].status === 'MISSING').length;
+    const p = list.filter(a => state[a.id].status === 'PENDING').length;
+    sumTotal += list.length; sumHanded += h; sumStaged += s; sumMissing += m; sumPending += p;
+    const pct = list.length ? Math.round((h / list.length) * 1000) / 10 : 0;
+    summaryRows.push([idx + 1, teamNames[t], list.length, h, s, m, p, pct]);
+  });
+  summaryRows.push(['', 'TỔNG CỘNG TOÀN ĐƠN VỊ', sumTotal, sumHanded, sumStaged, sumMissing, sumPending, Math.round((sumHanded / sumTotal) * 1000) / 10]);
+
+  const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
+  wsSummary['!cols'] = [
+    { wch: 6 }, { wch: 36 }, { wch: 14 }, { wch: 22 }, { wch: 22 }, { wch: 22 }, { wch: 15 }, { wch: 16 }
+  ];
+
+  // Sheet 2: Danh sách chi tiết 128 tài sản
+  const detailRows = [
+    ['STT', 'Tem_TL', 'Phan_Loai', 'Ma_TS_QLTS', 'Tem_Serial', 'Doi_Quan_Ly', 'Vi_Tri', 'Ten_Tai_San', 'Trang_Thai_Ban_Giao', 'Gio_Cap_Nhat', 'Ghi_Chu_Bien_Ban', 'Ma_Trang_Thai_He_Thong']
+  ];
+
+  ASSETS.forEach(a => {
+    const st = state[a.id];
+    detailRows.push([
+      a.id,
+      a.tl,
+      a.loai,
+      a.ma || '',
+      a.sn || '',
+      a.doi,
+      a.vt || '',
+      a.ten,
+      statusMap[st.status] || st.status,
+      st.handoverTime || st.time || '',
+      st.note || '',
+      st.status
+    ]);
+  });
+
+  const wsDetail = XLSX.utils.aoa_to_sheet(detailRows);
+  wsDetail['!cols'] = [
+    { wch: 6 }, { wch: 10 }, { wch: 9 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 18 }, { wch: 52 }, { wch: 34 }, { wch: 14 }, { wch: 36 }, { wch: 16 }
+  ];
+
+  // Sheet 3: Danh sách riêng tài sản thiếu (nếu có)
+  const missingList = ASSETS.filter(a => state[a.id].status === 'MISSING');
+  const missingRows = [
+    ['STT', 'Tem_TL', 'Phan_Loai', 'Ma_TS_QLTS', 'Tem_Serial', 'Doi_Quan_Ly', 'Ten_Tai_San', 'Ghi_Chu_Xac_Minh']
+  ];
+  missingList.forEach((a, i) => {
+    missingRows.push([
+      i + 1, a.tl, a.loai, a.ma || '', a.sn || '', a.doi, a.ten, state[a.id].note || ''
+    ]);
+  });
+  const wsMissing = XLSX.utils.aoa_to_sheet(missingRows);
+  wsMissing['!cols'] = [
+    { wch: 6 }, { wch: 10 }, { wch: 9 }, { wch: 14 }, { wch: 14 }, { wch: 12 }, { wch: 52 }, { wch: 40 }
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsSummary, 'Tong_Hop_Ban_Giao');
+  XLSX.utils.book_append_sheet(wb, wsDetail, 'Chi_Tiet_128_Tai_San');
+  XLSX.utils.book_append_sheet(wb, wsMissing, 'Danh_Sach_Thieu');
+
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `Bao_Cao_Ban_Giao_TS_Thanh_Ly_KV4_${dateStamp}.xlsx`);
+}
+
+function openSyncModal() {
+  document.getElementById('syncModal').style.display = 'flex';
+}
+
+function closeSyncModal() {
+  document.getElementById('syncModal').style.display = 'none';
+}
+
+function exportBackupJSON() {
+  const payload = {
+    app: 'HQKV4_ThanhLy_2026',
+    exportedAt: new Date().toISOString(),
+    state: state
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  link.href = url;
+  link.download = `Backup_Ban_Giao_KV4_${dateStamp}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  closeSyncModal();
+}
+
+function triggerImportData() {
+  const inp = document.getElementById('importDataInput');
+  inp.value = '';
+  inp.click();
+}
+
+function handleImportDataFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  const fileName = file.name.toLowerCase();
+
+  if (fileName.endsWith('.json')) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const importedState = parsed.state || parsed;
+        let updatedCount = 0;
+        ASSETS.forEach(a => {
+          const item = importedState[a.id] || importedState[String(a.id)];
+          if (item && item.status) {
+            state[a.id] = {
+              status: item.status,
+              time: item.time || '',
+              handoverTime: item.handoverTime || '',
+              note: item.note || ''
+            };
+            updatedCount++;
+          }
+        });
+        saveState();
+        render();
+        closeSyncModal();
+        alert(`✅ Đã khôi phục thành công dữ liệu của ${updatedCount}/128 tài sản từ file JSON!`);
+      } catch (err) {
+        alert('File JSON không hợp lệ hoặc bị lỗi định dạng.');
+      }
+    };
+    reader.readAsText(file, 'utf-8');
+  } else if (fileName.endsWith('.xlsx') || fileName.endsWith('.xls')) {
+    if (typeof XLSX === 'undefined') {
+      alert('Thư viện đọc Excel chưa sẵn sàng, vui lòng thử lại sau giây lát.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        const sheetName = wb.SheetNames.includes('Chi_Tiet_128_Tai_San') ? 'Chi_Tiet_128_Tai_San' : wb.SheetNames[0];
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
+        let updatedCount = 0;
+
+        rows.forEach(r => {
+          const id = parseInt(r.STT || r.id, 10);
+          if (!id || !state[id]) return;
+
+          let stCode = (r.Ma_Trang_Thai_He_Thong || '').trim();
+          if (!stCode) {
+            const label = (r.Trang_Thai_Ban_Giao || '').toLowerCase();
+            if (label.includes('đã bàn giao')) stCode = 'HANDED';
+            else if (label.includes('đã kiểm kê') || label.includes('chờ bàn giao')) stCode = 'STAGED';
+            else if (label.includes('thiếu')) stCode = 'MISSING';
+            else stCode = 'PENDING';
+          }
+
+          state[id] = {
+            status: ['HANDED', 'STAGED', 'MISSING', 'PENDING'].includes(stCode) ? stCode : 'PENDING',
+            time: r.Gio_Cap_Nhat ? String(r.Gio_Cap_Nhat) : '',
+            handoverTime: stCode === 'HANDED' && r.Gio_Cap_Nhat ? String(r.Gio_Cap_Nhat) : '',
+            note: r.Ghi_Chu_Bien_Ban ? String(r.Ghi_Chu_Bien_Ban) : ''
+          };
+          updatedCount++;
+        });
+
+        saveState();
+        render();
+        closeSyncModal();
+        alert(`✅ Đã nạp thành công dữ liệu của ${updatedCount}/128 tài sản từ file Excel (.xlsx)!`);
+      } catch (err) {
+        alert('Không đọc được dữ liệu từ file Excel này. Hãy dùng đúng file Excel xuất từ ứng dụng.');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    alert('Vui lòng chọn file có đuôi .json hoặc .xlsx');
+  }
+}
+
+function extractAssetCodeFromQr(rawText) {
+  const raw = (rawText || '').trim();
+  if (!raw) return { query: '', matchedAsset: null };
+
+  const code000Match = raw.match(/(?:^|[^0-9])(000\d{4,8})(?:[^0-9]|$)/);
+  if (code000Match) {
+    const extractedCode = code000Match[1];
+    const matched = ASSETS.find(a => a.ma === extractedCode || (a.ma && a.ma.includes(extractedCode)));
+    return { query: extractedCode, matchedAsset: matched || null };
+  }
+
+  for (const a of ASSETS) {
+    if (a.ma) {
+      const maNoZero = a.ma.replace(/^0+/, '');
+      if (maNoZero.length >= 6) {
+        const rxMa = new RegExp(`(^|[^0-9])${maNoZero}($|[^0-9])`);
+        if (rxMa.test(raw)) {
+          return { query: a.ma, matchedAsset: a };
+        }
+      }
+    }
+  }
+
+  for (const a of ASSETS) {
+    if (a.sn && a.sn.length >= 4) {
+      const snLower = a.sn.toLowerCase();
+      const escapedSn = snLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(^|[^0-9a-zA-Z])${escapedSn}($|[^0-9a-zA-Z])`, 'i');
+      if (regex.test(raw)) {
+        return { query: a.ma ? a.ma : a.sn, matchedAsset: a };
+      }
+    }
+  }
+
+  const tlMatch = raw.match(/TL[-\s]?0*(\d{1,3})/i);
+  if (tlMatch) {
+    const num = parseInt(tlMatch[1], 10);
+    const found = ASSETS.find(x => x.id === num);
+    if (found) return { query: found.ma ? found.ma : found.tl, matchedAsset: found };
+  }
+
+  const allNums = raw.match(/\d+/g) || [];
+  for (const numStr of allNums) {
+    if (numStr.length >= 6 && numStr.length <= 10) {
+      return { query: numStr, matchedAsset: null };
+    }
+  }
+
+  const firstLine = raw.split(/[\r\n|;,]+/)[0].trim();
+  return { query: firstLine.slice(0, 30), matchedAsset: null };
+}
+
+function applyDecodedQr(rawText) {
+  const parsed = extractAssetCodeFromQr(rawText);
+  currentTeam = 'ALL';
+  updateStats();
+  filterByStatus('ALL');
+  document.querySelectorAll('#teamFilters .chip').forEach(b => {
+    b.classList.toggle('active', b.dataset.team === 'ALL');
+  });
+
+  searchQuery = parsed.query;
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearBtn');
+  searchInput.value = searchQuery;
+  clearBtn.style.display = searchQuery ? 'flex' : 'none';
+  lastMatchedId = parsed.matchedAsset ? parsed.matchedAsset.id : null;
+
+  const banner = document.getElementById('qrBanner');
+  const bannerText = document.getElementById('qrBannerText');
+  if (parsed.matchedAsset) {
+    bannerText.innerHTML = `✅ Khớp ngay: <code>${parsed.matchedAsset.tl}</code> (Mã: <code>${parsed.matchedAsset.ma || parsed.matchedAsset.sn}</code>)`;
+  } else {
+    bannerText.innerHTML = `🔍 Đã lọc mã QR: <code>${searchQuery}</code> (Ngoài DS 128 món)`;
+  }
+  banner.style.display = 'flex';
+  render();
+}
+
+function hideQrBanner() {
+  document.getElementById('qrBanner').style.display = 'none';
+}
+
+function enhanceContrastInPlace(imgData) {
+  const d = imgData.data;
+  const len = d.length;
+  let sum = 0;
+  for (let i = 0; i < len; i += 16) {
+    sum += (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+  }
+  const avg = (sum / (len / 16)) || 128;
+  const threshold = avg * 0.92;
+  for (let i = 0; i < len; i += 4) {
+    const lum = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    let v = (lum - threshold) * 2.4 + 128;
+    if (v < 0) v = 0;
+    else if (v > 255) v = 255;
+    d[i] = d[i + 1] = d[i + 2] = v;
+  }
+}
+
+async function openCameraScanner() {
+  const modal = document.getElementById('qrModal');
+  const video = document.getElementById('nativeVideo');
+  const statusEl = document.getElementById('scannerStatus');
+  const engineBadge = document.getElementById('engineBadge');
+  modal.style.display = 'flex';
+  torchOn = false;
+  currentZoom = 1;
+  video.style.transform = 'translateZ(0) scale(1)';
+
+  statusEl.textContent = 'Đang khởi động camera...';
+  const detector = await getOrCreateDetector();
+  engineBadge.textContent = detector ? 'WASM C++' : 'Multi-Scale';
+
+  try {
+    const constraints = {
+      audio: false,
+      video: {
+        facingMode: { ideal: 'environment' },
+        width: { ideal: 1280 },
+        height: { ideal: 720 },
+        frameRate: { ideal: 30, max: 60 }
+      }
+    };
+    mediaStream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = mediaStream;
+    await video.play();
+
+    const guideBox = document.getElementById('scanGuideBox');
+    const scanLineEl = document.getElementById('scanLineEl');
+    if (guideBox && scanLineEl && typeof scanLineEl.animate === 'function') {
+      const h = guideBox.clientHeight || 240;
+      scanLineEl.animate([
+        { transform: 'translate3d(0, 12px, 0)' },
+        { transform: `translate3d(0, ${Math.max(h - 16, 120)}px, 0)` }
+      ], { duration: 1600, iterations: Infinity, direction: 'alternate', easing: 'ease-in-out' });
+    }
+
+    videoTrack = mediaStream.getVideoTracks()[0];
+    setupCameraCapabilities(videoTrack);
+
+    isScanningActive = true;
+    statusEl.textContent = 'Đưa mã QR vào khung hình để kiểm đếm ngay.';
+    startUltraFastScanLoop(video, detector);
+  } catch (err) {
+    statusEl.innerHTML = 'Không mở được camera trực tiếp.<br><b>Hãy bấm nút "Chọn ảnh QR từ máy" bên dưới!</b>';
+  }
+}
+
+function setupCameraCapabilities(track) {
+  const zoomBtnsContainer = document.getElementById('zoomButtons');
+  const torchBtn = document.getElementById('torchBtn');
+  zoomBtnsContainer.innerHTML = '';
+  torchBtn.style.display = 'none';
+  supportsHardwareZoom = false;
+
+  let caps = {};
+  if (track && typeof track.getCapabilities === 'function') {
+    caps = track.getCapabilities() || {};
+  }
+  if (caps.focusMode && caps.focusMode.includes('continuous')) {
+    track.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {});
+  }
+  if (caps.zoom && caps.zoom.max > 1) {
+    supportsHardwareZoom = true;
+    const minZ = caps.zoom.min || 1;
+    const maxZ = Math.min(caps.zoom.max, 4);
+    [1, 1.5, 2, 2.5].filter(z => z >= minZ && z <= maxZ).forEach((z, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'z-btn' + (idx === 0 ? ' active' : '');
+      btn.textContent = z + 'x';
+      btn.onclick = () => applyZoom(z, btn);
+      zoomBtnsContainer.appendChild(btn);
+    });
+  } else {
+    [1, 1.5, 2].forEach((z, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'z-btn' + (idx === 0 ? ' active' : '');
+      btn.textContent = z + 'x';
+      btn.onclick = () => applyZoom(z, btn);
+      zoomBtnsContainer.appendChild(btn);
+    });
+  }
+  if (caps.torch) {
+    torchBtn.style.display = 'inline-block';
+    torchBtn.classList.remove('on');
+  }
+}
+
+function applyZoom(zoomLevel, activeBtn) {
+  currentZoom = zoomLevel;
+  const video = document.getElementById('nativeVideo');
+  document.querySelectorAll('#zoomButtons .z-btn').forEach(b => b.classList.remove('active'));
+  if (activeBtn) activeBtn.classList.add('active');
+  if (supportsHardwareZoom && videoTrack) {
+    videoTrack.applyConstraints({ advanced: [{ zoom: zoomLevel }] }).catch(() => {});
+    if (video) video.style.transform = 'translateZ(0) scale(1)';
+  } else if (video) {
+    video.style.transform = `translateZ(0) scale(${zoomLevel})`;
+  }
+}
+
+function toggleTorch() {
+  if (!videoTrack) return;
+  torchOn = !torchOn;
+  videoTrack.applyConstraints({ advanced: [{ torch: torchOn }] }).then(() => {
+    document.getElementById('torchBtn').classList.toggle('on', torchOn);
+  }).catch(() => {});
+}
+
+function startUltraFastScanLoop(video, detector) {
+  let isBusy = false;
+  let passIndex = 0;
+
+  const scheduleNext = () => {
+    if (!isScanningActive) return;
+    scanLoopTimer = setTimeout(runScanStep, 90);
+  };
+
+  const runScanStep = async () => {
+    if (!isScanningActive || isBusy) {
+      scheduleNext();
+      return;
+    }
+    if (video.readyState >= video.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+      isBusy = true;
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const mode = passIndex % 3;
+      passIndex++;
+
+      try {
+        let sx = 0, sy = 0, sw = vw, sh = vh, targetW = 720;
+        if (mode === 0) {
+          const ratio = (!supportsHardwareZoom && currentZoom > 1) ? (1 / currentZoom) : 0.85;
+          sw = Math.round(vw * ratio);
+          sh = Math.round(vh * ratio);
+          sx = Math.round((vw - sw) / 2);
+          sy = Math.round((vh - sh) / 2);
+          targetW = Math.min(sw, 800);
+        } else {
+          const ratio = (!supportsHardwareZoom && currentZoom > 1) ? Math.min(0.65, 1 / currentZoom) : 0.52;
+          sw = Math.round(vw * ratio);
+          sh = Math.round(vh * ratio);
+          sx = Math.round((vw - sw) / 2);
+          sy = Math.round((vh - sh) / 2);
+          targetW = Math.min(sw, 640);
+        }
+
+        const targetH = Math.round((sh * targetW) / sw);
+        if (offscreenCanvas.width !== targetW || offscreenCanvas.height !== targetH) {
+          offscreenCanvas.width = targetW;
+          offscreenCanvas.height = targetH;
+        }
+        offscreenCtx.drawImage(video, sx, sy, sw, sh, 0, 0, targetW, targetH);
+
+        if (detector && mode !== 2) {
+          const barcodes = await detector.detect(offscreenCanvas);
+          if (barcodes && barcodes.length > 0 && barcodes[0].rawValue) {
+            isBusy = false;
+            onScanSuccess(barcodes[0].rawValue);
+            return;
+          }
+        }
+
+        const imgData = offscreenCtx.getImageData(0, 0, targetW, targetH);
+        if (mode === 2) {
+          enhanceContrastInPlace(imgData);
+          if (detector) {
+            offscreenCtx.putImageData(imgData, 0, 0);
+            const barcodesEnh = await detector.detect(offscreenCanvas);
+            if (barcodesEnh && barcodesEnh.length > 0 && barcodesEnh[0].rawValue) {
+              isBusy = false;
+              onScanSuccess(barcodesEnh[0].rawValue);
+              return;
+            }
+          }
+        }
+
+        if (typeof jsQR !== 'undefined') {
+          const qr = jsQR(imgData.data, targetW, targetH, { inversionAttempts: 'attemptBoth' });
+          if (qr && qr.data) {
+            isBusy = false;
+            onScanSuccess(qr.data);
+            return;
+          }
+        }
+      } catch (e) {}
+      isBusy = false;
+    }
+    scheduleNext();
+  };
+  scheduleNext();
+}
+
+function onScanSuccess(decodedText) {
+  if (!isScanningActive) return;
+  if (navigator.vibrate) navigator.vibrate(90);
+  closeCameraScanner();
+  applyDecodedQr(decodedText);
+}
+
+function closeCameraScanner() {
+  isScanningActive = false;
+  if (scanLoopTimer) {
+    clearTimeout(scanLoopTimer);
+    scanLoopTimer = null;
+  }
+  if (mediaStream) {
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+  videoTrack = null;
+  const video = document.getElementById('nativeVideo');
+  if (video) {
+    video.srcObject = null;
+    video.style.transform = 'translateZ(0) scale(1)';
+  }
+  document.getElementById('qrModal').style.display = 'none';
+}
+
+function triggerImageUpload() {
+  const fileInput = document.getElementById('qrFileInput');
+  fileInput.value = '';
+  fileInput.click();
+}
+
+async function handleQrImageFile(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  try {
+    const decoded = await decodeImageMultiStrategy(file);
+    if (decoded) {
+      applyDecodedQr(decoded);
+      return;
+    }
+  } catch (e) {}
+  alert("Không tìm thấy mã QR rõ nét trong ảnh này.");
+}
+
+function decodeImageMultiStrategy(file) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = async () => {
+      URL.revokeObjectURL(url);
+      const detector = await getOrCreateDetector();
+      if (detector) {
+        try {
+          const res = await detector.detect(img);
+          if (res && res.length > 0 && res[0].rawValue) {
+            resolve(res[0].rawValue);
+            return;
+          }
+        } catch (e) {}
+      }
+      const scales = [1400, 900, 2000];
+      for (const maxDim of scales) {
+        const canvas = document.createElement('canvas');
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        if (detector) {
+          try {
+            const b = await detector.detect(canvas);
+            if (b && b.length > 0 && b[0].rawValue) {
+              resolve(b[0].rawValue);
+              return;
+            }
+          } catch (e) {}
+        }
+        const imageData = ctx.getImageData(0, 0, w, h);
+        if (typeof jsQR !== 'undefined') {
+          const code = jsQR(imageData.data, w, h, { inversionAttempts: "attemptBoth" });
+          if (code && code.data) { resolve(code.data); return; }
+        }
+        enhanceContrastInPlace(imageData);
+        if (typeof jsQR !== 'undefined') {
+          const codeEnh = jsQR(imageData.data, w, h, { inversionAttempts: "attemptBoth" });
+          if (codeEnh && codeEnh.data) { resolve(codeEnh.data); return; }
+        }
+      }
+      resolve(null);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+
+function render() {
+  const container = document.getElementById('assetList');
+  const qNorm = removeVietnameseTones(searchQuery.trim());
+
+  const filtered = ASSETS.filter(a => {
+    if (currentTeam !== 'ALL' && a.doi !== currentTeam) return false;
+    const st = state[a.id].status;
+    if (currentStatus !== 'ALL' && st !== currentStatus) return false;
+    if (qNorm) {
+      const maNoZero = (a.ma || '').replace(/^0+/, '');
+      const hay = removeVietnameseTones(`${a.tl} ${a.ma} ${maNoZero} ${a.sn} ${a.ten} ${a.vt} ${a.cl}`);
+      const terms = qNorm.split(/\s+/);
+      for (let t of terms) {
+        if (!hay.includes(t)) return false;
+      }
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="empty">Không có tài sản nào ở mục này.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(a => {
+    const stObj = state[a.id];
+    const s = stObj.status;
+    const cardCls = s === 'HANDED' ? 'st-handed' : (s === 'STAGED' ? 'st-staged' : (s === 'MISSING' ? 'st-missing' : ''));
+    const isHighlight = (lastMatchedId === a.id);
+    const snHtml = a.sn ? `<span class="meta-pill sn-pill">Tem/SN: ${a.sn}</span>` : '';
+    const maHtml = a.ma ? `<span class="meta-pill">Mã TS: ${a.ma}</span>` : `<span class="meta-pill">Trống mã TS</span>`;
+    const vtSub = (a.vt && a.vt !== a.doi && !a.vt.startsWith('Để trống')) ? ` • ${a.vt}` : '';
+    const noteHtml = stObj.note ? `<div class="note-text" onclick="openNoteModal(${a.id})">📝 ${stObj.note}</div>` : '';
+
+    let statusBadgeHtml = '';
+    if (s === 'HANDED') statusBadgeHtml = `<span class="status-pill sp-handed">Đã giao ${stObj.handoverTime || ''}</span>`;
+    else if (s === 'STAGED') statusBadgeHtml = `<span class="status-pill sp-staged">Đã kiểm kê ${stObj.time || ''}</span>`;
+    else if (s === 'MISSING') statusBadgeHtml = `<span class="status-pill sp-missing">Thiếu</span>`;
+
+    let actionsHtml = '';
+    if (appMode === 'AUDIT') {
+      actionsHtml = `
+        <div class="card-actions audit-layout">
+          <button type="button" class="act-btn ${s === 'STAGED' || s === 'HANDED' ? 'active-staged' : ''}" onclick="setAssetStatus(${a.id}, 'STAGED')">
+            ${s === 'STAGED' || s === 'HANDED' ? '✅ Đã kiểm kê' : '🏷️ Đánh dấu kiểm kê'}
+          </button>
+          <button type="button" class="act-btn ${s === 'MISSING' ? 'active-missing' : ''}" onclick="setAssetStatus(${a.id}, 'MISSING')">
+            ${s === 'MISSING' ? '⚠️ Thiếu' : '⚠️ Báo thiếu'}
+          </button>
+          <button type="button" class="note-btn" onclick="openNoteModal(${a.id})">📝 Ghi chú</button>
+        </div>
+      `;
+    } else {
+      actionsHtml = `
+        <div class="card-actions">
+          <button type="button" class="act-btn ${s === 'HANDED' ? 'active-handed' : ''}" onclick="setAssetStatus(${a.id}, 'HANDED')">
+            ${s === 'HANDED' ? '✅ Đã giao' : '🚚 Giao'}
+          </button>
+          <button type="button" class="act-btn ${s === 'STAGED' ? 'active-staged' : ''}" onclick="setAssetStatus(${a.id}, 'STAGED')">
+            ${s === 'STAGED' ? '📦 Chờ giao' : '📦 Kiểm kê'}
+          </button>
+          <button type="button" class="act-btn ${s === 'MISSING' ? 'active-missing' : ''}" onclick="setAssetStatus(${a.id}, 'MISSING')">
+            ${s === 'MISSING' ? '⚠️ Thiếu' : '⚠️ Thiếu'}
+          </button>
+          <button type="button" class="note-btn" onclick="openNoteModal(${a.id})">📝</button>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="card ${cardCls} ${isHighlight ? 'highlight-match' : ''}">
+        <div class="card-top">
+          <div>
+            <span class="tl-badge">${a.tl} <span style="font-size:12px;font-weight:600;color:#64748b;">(${a.loai})</span></span>
+            ${statusBadgeHtml}
+          </div>
+          <span class="team-tag team-${a.doi}">${a.doi}${vtSub}</span>
+        </div>
+        <div class="meta-row">
+          ${maHtml}
+          ${snHtml}
+        </div>
+        <div class="asset-name">${a.ten}</div>
+        ${actionsHtml}
+        ${noteHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+const searchInput = document.getElementById('searchInput');
+const clearBtn = document.getElementById('clearBtn');
+
+searchInput.addEventListener('input', e => {
+  searchQuery = e.target.value;
+  lastMatchedId = null;
+  clearBtn.style.display = searchQuery ? 'flex' : 'none';
+  render();
+});
+
+clearBtn.addEventListener('click', () => {
+  searchQuery = '';
+  lastMatchedId = null;
+  searchInput.value = '';
+  clearBtn.style.display = 'none';
+  hideQrBanner();
+  searchInput.focus();
+  render();
+});
+
+document.querySelectorAll('#teamFilters .chip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#teamFilters .chip').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTeam = btn.dataset.team;
+    updateStats();
+    render();
+  });
+});
+
+document.querySelectorAll('#statusTabs .stab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    filterByStatus(btn.dataset.status);
+  });
+});
+
+function copyHandoverReport() {
+  const teams = ['TT', 'GS', 'TH', 'QLT'];
+  let totalHanded = 0, totalStaged = 0, totalMissing = 0, totalPending = 0;
+  let lines = ['BÁO CÁO BÀN GIAO TÀI SẢN THANH LÝ 2026 - HQKV4:'];
+
+  teams.forEach(t => {
+    const list = ASSETS.filter(a => a.doi === t);
+    const h = list.filter(a => state[a.id].status === 'HANDED').length;
+    const s = list.filter(a => state[a.id].status === 'STAGED').length;
+    const m = list.filter(a => state[a.id].status === 'MISSING').length;
+    const p = list.filter(a => state[a.id].status === 'PENDING').length;
+    totalHanded += h; totalStaged += s; totalMissing += m; totalPending += p;
+    lines.push(`- Đội ${t} (${list.length}): Đã giao ${h} | Đã KK ${s} | Thiếu ${m} | Chưa XL ${p}`);
+  });
+
+  lines.push('-----------------------------------');
+  lines.push(`=> TỔNG THỰC GIAO CHO KHAI PHÁT: ${totalHanded}/128 tài sản`);
+  lines.push(`=> Đã kiểm kê chờ giao: ${totalStaged} | Thiếu chưa tìm thấy: ${totalMissing} | Chưa xử lý: ${totalPending}`);
+
+  const text = lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => alert('Đã sao chép báo cáo bàn giao vào bộ nhớ tạm!'));
+  } else {
+    alert(text);
+  }
+}
+
+function copyMissingList() {
+  const missingItems = ASSETS.filter(a => state[a.id].status === 'MISSING');
+  if (missingItems.length === 0) {
+    alert('Hiện chưa có tài sản nào được đánh dấu "Thiếu". Hãy bấm nút "⚠️ Thiếu" trên các tài sản chưa tìm thấy.');
+    return;
+  }
+  let lines = [`DANH SÁCH TÀI SẢN THANH LÝ CHƯA TÌM THẤY / CHƯA BÀN GIAO (${missingItems.length} MÓN):`];
+  missingItems.forEach((a, idx) => {
+    const note = state[a.id].note ? ` — Ghi chú: ${state[a.id].note}` : '';
+    lines.push(`${idx + 1}. [${a.tl}] Đội ${a.doi} | Mã TS: ${a.ma || 'Trống'} | SN: ${a.sn || 'Không'} | ${a.ten}${note}`);
+  });
+  const text = lines.join('\n');
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => alert(`Đã sao chép danh sách ${missingItems.length} tài sản thiếu!`));
+  } else {
+    alert(text);
+  }
+}
+
+getOrCreateDetector();
+updateStats();
+render();
+</script>
+</body>
+</html>
