@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Bàn Giao & Kiểm Kê Tài Sản Thanh Lý 2026 - HQKV4 (v11)</title>
+<title>Bàn Giao & Kiểm Kê Tài Sản Thanh Lý 2026 - HQKV4 (v12)</title>
 <script src="https://cdn.jsdelivr.net/npm/@undecaf/zbar-wasm@0.9.15/dist/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@undecaf/barcode-detector-polyfill@0.9.21/dist/index.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
@@ -1633,10 +1633,21 @@ function render() {
     if (currentStatus !== 'ALL' && st !== currentStatus) return false;
     if (qNorm) {
       const maNoZero = (a.ma || '').replace(/^0+/, '');
-      const hay = removeVietnameseTones(`${a.tl} ${a.ma} ${maNoZero} ${a.sn} ${a.ten} ${a.vt} ${a.cl}`);
-      const terms = qNorm.split(/\s+/);
-      for (let t of terms) {
-        if (!hay.includes(t)) return false;
+      // Tách từ khóa thành các cụm liên tiếp nếu gõ nhiều từ (vd: "máy in", "máy lạnh", "màn hình", "điều hòa")
+      // Đồng thời kiểm tra ranh giới từ để không bị khớp nhầm chữ rời rạc như "máy" + "...in..."
+      const phrase = qNorm.replace(/\s+/g, ' ');
+      const hay = removeVietnameseTones(`${a.tl} | ${a.ma} | ${maNoZero} | ${a.sn} | ${a.ten} | ${a.vt} | ${a.cl}`)
+        .replace(/[^a-z0-9\s-]/g, ' ')
+        .replace(/\s+/g, ' ');
+
+      if (phrase.includes(' ')) {
+        // Khi gõ từ 2 từ trở lên: bắt buộc phải xuất hiện đúng cụm từ liền kề nhau (whole phrase match)
+        const escapedPhrase = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const phraseRegex = new RegExp(`(^|[^a-z0-9])${escapedPhrase}($|[^a-z0-9])`);
+        if (!phraseRegex.test(hay)) return false;
+      } else {
+        // Khi gõ 1 từ hoặc mã số: khớp chuỗi con trực tiếp (hỗ trợ gõ 4 số cuối tem/serial hoặc mã TL-xxx)
+        if (!hay.includes(phrase)) return false;
       }
     }
     return true;
